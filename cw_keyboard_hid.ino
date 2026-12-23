@@ -13,8 +13,8 @@
 #include <Keyboard.h>
 #include <EEPROM.h>
 
-const char version[] = "1.0.3";
-#define VERSION 10
+const char version[] = "1.1.3";
+#define VERSION 11
 
 // Change these to suit your wiring - I use these as next to 
 // Ground to simplify wiring
@@ -77,7 +77,7 @@ const char* lesson_koch    = "KMRSUAPTLOWI.NJEF0Y,VG5/Q9ZH38B?427C1D6X\\";
 const char* lesson_estonia = "ESTONIADRMULCHPFWYGBJKQXZY1234567890,.?/\\";
 char* lesson_seq;
 
-byte lesson_window = 0;
+char lesson_window = 0;
 
 char buzz_mode = 0;
 const byte ver = 1;
@@ -759,6 +759,21 @@ void refresh_reset()
 }
 
 
+void printnum( double num )
+{
+  Keyboard.print( num );
+}
+
+void printnum( int num )
+{
+  Keyboard.print( num );
+}
+
+void printstr( char *str )
+{
+  Keyboard.print( str );
+}
+
 void printchar( char ch )
 {
   Keyboard.print( ch );
@@ -1239,7 +1254,7 @@ void menu_lesson_window() {
       last_ch = 0;
     }
     // check limits
-    if (lesson_window <= MINWINDOW) lesson_window = MAXWINDOW;
+    if (lesson_window < MINWINDOW) lesson_window = MAXWINDOW;
     if (lesson_window > MAXWINDOW) lesson_window = MINWINDOW;
 
     if( lesson_window > lesson ) lesson_window = 0;
@@ -1530,9 +1545,63 @@ void menu_mode() {
 
 }
 
+
+
+void shuffle(char *arr, size_t n) {
+    if (n <= 1) return;
+
+    for (size_t i = n - 1; i > 0; i--) {
+        size_t j = rand() % (i + 1);  // pick index from 0..i
+        int temp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = temp;
+    }
+}
+
+short pulled=0;
+char pullbuf[200];
+
+void preppull()
+{
+  short pullbufpos = 0;
+
+  srand( millis() );
+
+  // quiz[i] = (random() % 5) == 0 && quiz[i-1] != ' ' && lesson_size > 6 ? ' ' : lesson_seq[(window) + ( random() % ( (lesson+1) - (window) ) )];
+  char window = lesson_window == 0 ? 0 : (lesson - lesson_window);
+
+  for( int y=0; y < (lesson_size+1); y++ )
+  {
+    for( int x=window; x <= lesson; x++ )
+    {
+      pullbuf[pullbufpos] = lesson_seq[x];
+      pullbufpos++;
+    }
+  }
+
+  shuffle( pullbuf, pullbufpos );
+
+  pulled = pullbufpos;
+}
+
+// KMRSUAPTLOWI.NJEF0Y,VG5/Q9ZH38B?427C1D6X\
+
+char pullchar()
+{
+  if( pulled == 0 )
+    preppull();
+  
+  if( pulled < 0 )
+    pulled = 1;
+
+  return pullbuf[--pulled];
+}
+
 // send a message
 void menu_quiz() {
   char prev_wpm = keyerwpm;
+  int correct = 0;
+  int wrong = 0;
 test_again:
   if( lesson_mode )
   {
@@ -1550,7 +1619,6 @@ test_again:
     println( " WPM\n");
 
     delay(2200);
-
 
     char* lesson_seq;
 
@@ -1570,18 +1638,18 @@ test_again:
     
     srandom( millis() );
 
-    //char window = (lesson+1) - lesson_window;
-    //if( window <=0 )
-    //  window = 0;
-    char window = lesson_window == 0 ? lesson_window : (lesson_window+1);
+    // char window = lesson_window == 0 ? lesson_window : (lesson_window+1);
 
     for( int i=0; i < len; i++ )
     {
-      quiz[i] = (random() % 5) == 0 && quiz[i-1] != ' ' && lesson_size > 6 ? ' ' : lesson_seq[(window) + ( random() % ( (lesson+1) - (window) ) )];
+      // quiz[i] = (random() % 5) == 0 && quiz[i-1] != ' ' && lesson_size > 6 ? ' ' : lesson_seq[(window) + ( random() % ( (lesson+1) - (window) ) )];
+      quiz[i] = pullchar();
     }
     quiz[len] = 0;
 repeat:    
     send_cwmsg(quiz, 1);
+
+    unsigned long quiz_timer = millis();
 
     ditcalc(prev_wpm);
     println();
@@ -1592,17 +1660,29 @@ repeat:
 
     iambic_keyer(false);
     while ( !(last_ch == 'X' ) ) {
-      if (last_ch == 'T') {
+      if (last_ch == 'M') {
         keyerwpm++;
         goto test_again;
       }
 
-      else if (last_ch == 'E') {
+      else if (last_ch == 'I') {
         keyerwpm--;
         goto test_again;
       }
 
-      else if (last_ch == 'N') {
+      else if (last_ch == 'T' || last_ch == 'E') {
+        if( last_ch == 'T' )
+            correct++;
+        
+        if( last_ch == 'E' )
+            wrong++;
+
+        printnum( (double)(millis() - quiz_timer) * .001 );
+        printstr( "s - ");
+        printnum( correct );
+        printstr( " / " );
+        printnum( wrong );
+
         goto test_again;
       }
 
@@ -1644,6 +1724,161 @@ repeat:
     back2run();
   }
 }
+
+
+// send a message
+void callsign_quiz() {
+  char prev_wpm = keyerwpm;
+  int correct = 0;
+  int wrong = 0;
+test_again:
+  if( lesson_mode )
+  {
+    ditcalc();
+
+    char *quiz = "ALL WORK  AND NO PLAY MAKES  JACK A DULL BOY.  A DULL BOY.   A DULL BOY.";
+    myrow = 0;
+    mycol = 0;
+    println();
+    //println();
+    print( "CALLSIGN QUIZ MODE - ");
+    char tmp[4];
+    itoa( (int)keyerwpm, tmp, 10 );
+    print( tmp );
+    println( " WPM\n");
+
+    delay(2200);
+
+    char* lesson_seq;
+    
+    srandom( millis() );
+
+    int r = random() % 4;
+
+    if( r == 0 ) // 1x2
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = '0' + ( random() % ('9' - '0') );
+      quiz[2] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 0;
+    }
+    else if( r == 1 ) // 2x1
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[2] = '0' + ( random() % ('9' - '0') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 0;
+    }
+    else if( r == 2 ) // 1x3
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = '0' + ( random() % ('9' - '0') );
+      quiz[2] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[5] = 0;
+    }
+    else if( r == 3 ) // 2x2
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[2] = '0' + ( random() % ('9' - '0') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[5] = 0;
+    }
+    else if( r == 4 ) // 2x3
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[2] = '0' + ( random() % ('9' - '0') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[5] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[6] = 0;
+    }
+
+repeat:    
+    send_cwmsg(quiz, 1);
+
+    unsigned long quiz_timer = millis();
+
+    ditcalc(prev_wpm);
+    println();
+
+    keyerstate = 0;
+    keyerinfo = 0;
+    last_ch = 0;
+
+    iambic_keyer(false);
+    while ( !(last_ch == 'X' ) ) {
+      if (last_ch == 'M') {
+        keyerwpm++;
+        goto test_again;
+      }
+
+      else if (last_ch == 'I') {
+        keyerwpm--;
+        goto test_again;
+      }
+
+      else if (last_ch == 'T' || last_ch == 'E') {
+        if( last_ch == 'T' )
+            correct++;
+        
+        if( last_ch == 'E' )
+            wrong++;
+
+        printnum( (double)(millis() - quiz_timer) * .001 );
+        printstr( "s - ");
+        printnum( correct );
+        printstr( " / " );
+        printnum( wrong );
+
+        goto test_again;
+      }
+
+
+      else if (last_ch == 'R') {
+        println("Repeating...");
+        delay(1500);
+        goto repeat;
+      }
+
+      iambic_keyer(false);
+    }
+
+    keyerwpm = prev_wpm;
+    ditcalc();
+    back2run();
+  }
+  else
+  {
+    char *msg = "ALL WORK  AND NO PLAY MAKES  JACK A DULL BOY. ";
+    myrow = 0;
+    mycol = 0;
+    println();
+    // wait until button is released
+
+
+    keyerstate = 0;
+    keyerinfo = 0;
+    last_ch = 0;
+
+    iambic_keyer(false);
+    while ( !(last_ch == 'E' ) ) {
+
+      send_cwmsg(msg, 1);
+
+      iambic_keyer(false);
+    }
+
+    back2run();
+  }
+}
+
 
 
 
@@ -1728,6 +1963,9 @@ void setup() {
   keyerinfo = 0;
 }
 
+
+bool g_cq = false;
+
 // main loop
 void loop() {
 
@@ -1746,6 +1984,12 @@ void loop() {
 
     menu_trainer_mode();
   }
+
+  if( last_ch == ';' && next2last_ch == '?' )
+  {
+      callsign_quiz();
+  }
+
 
   if( last_ch == '\n' && next2last_ch == ';' )
     menu_quiz();
@@ -1772,3 +2016,4 @@ Z     --..   | \n\
     ");
   }
 }
+
