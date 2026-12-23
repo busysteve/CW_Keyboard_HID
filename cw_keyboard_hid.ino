@@ -1731,6 +1731,7 @@ void callsign_quiz() {
   char prev_wpm = keyerwpm;
   int correct = 0;
   int wrong = 0;
+  srandom( millis() );
 test_again:
   if( lesson_mode )
   {
@@ -1751,9 +1752,9 @@ test_again:
 
     char* lesson_seq;
     
-    srandom( millis() );
+    
 
-    int r = random() % 4;
+    int r = random() % 5;
 
     if( r == 0 ) // 1x2
     {
@@ -2012,7 +2013,12 @@ Z     --..   | \n\
 /     -..-.  | (     -.--. | )     -.--.-| &     .-... | :     ---... \n\
 ;     -.-.-. | =     -...- | +     .-.-. | -     -....-| _     ..--.- \n\
 \"     .-..-. | $    ...-..-| @     .--.-.|  \n\
-\n\n\
+\n ..--.. ..--.. = This help text\
+\n -.-.-. ...... = Main quiz\
+\n ..--.. -.-.-. = Callsign quiz\
+\n -.-.-. -.-.-. = Trainer settings\
+\n -..- (X) to exit a mode\n\
+\n\
     ");
   }
 }
