@@ -13,7 +13,7 @@
 #include <Keyboard.h>
 #include <EEPROM.h>
 
-const char version[] = "1.1.3";
+const char version[] = "1.1.4";
 #define VERSION 11
 
 // Change these to suit your wiring - I use these as next to 
@@ -22,10 +22,13 @@ const char version[] = "1.1.3";
 #define DAH_PIN 2
 #define ledPin LED_BUILTIN
 
-//#define VBAND_DAH KEY_RIGHT_CTRL
-//#define VBAND_DIT KEY_LEFT_CTRL
-#define VBAND_DAH 0xe2
-#define VBAND_DIT 0xe1
+#define VBAND_DAH KEY_RIGHT_CTRL
+#define VBAND_DIT KEY_LEFT_CTRL
+//#define VBAND_DAH 0xe2
+//#define VBAND_DIT 0xe1
+//#define VBAND_DAH ']'
+//#define VBAND_DIT '['
+
 
 #define BUZZ_GND   A1
 #define BUZZ_PIN   A3
@@ -456,16 +459,21 @@ void read_paddles() {
   {
     //Keyboard.releaseAll();
 
-    if( keyerinfo & DAH_REG )
+    //if( keyerinfo & DAH_REG )
+    if( dahv1 )
       Keyboard.press( VBAND_DAH );
     else
       Keyboard.release( VBAND_DAH );
 
-    if( keyerinfo & DIT_REG )
+    //if( keyerinfo & DIT_REG )
+    if( ditv1 )
       Keyboard.press( VBAND_DIT );
     else
       Keyboard.release( VBAND_DIT );
+
+    delay(5);
   }
+
 }
 
 void iambic_keyer( bool out = true ) {
@@ -1883,6 +1891,196 @@ repeat:
 
 
 
+/*
+// send a message
+void qso_quiz() {
+  char prev_wpm = keyerwpm;
+  int correct = 0;
+  int wrong = 0;
+  srandom( millis() );
+test_again:
+  if( lesson_mode )
+  {
+    ditcalc();
+
+    char *quiz = "ALL WORK  AND NO PLAY MAKES  JACK A DULL BOY.  A DULL BOY.   A DULL BOY.";
+    myrow = 0;
+    mycol = 0;
+    println();
+    //println();
+    print( "QSO QUIZ MODE - ");
+    char tmp[4];
+    itoa( (int)keyerwpm, tmp, 10 );
+    print( tmp );
+    println( " WPM\n");
+
+    delay(2200);
+
+    char* lesson_seq;
+    
+    
+
+    int r = random() % 5;
+
+    if( r == 0 ) // 1x2
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = '0' + ( random() % ('9' - '0') );
+      quiz[2] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 0;
+    }
+    else if( r == 1 ) // 2x1
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[2] = '0' + ( random() % ('9' - '0') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 0;
+    }
+    else if( r == 2 ) // 1x3
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = '0' + ( random() % ('9' - '0') );
+      quiz[2] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[5] = 0;
+    }
+    else if( r == 3 ) // 2x2
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[2] = '0' + ( random() % ('9' - '0') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[5] = 0;
+    }
+    else if( r == 4 ) // 2x3
+    {
+      quiz[0] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[1] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[2] = '0' + ( random() % ('9' - '0') );
+      quiz[3] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[4] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[5] = 'A' + ( random() % ('Z' - 'A') );
+      quiz[6] = 0;
+    }
+
+
+
+    int q = random() % 53;
+
+		const char* qso[24][1] = {
+			{"CQ CQ CQ DE W1AW W1AW K"},
+			{"W1AW DE K2XYZ K2XYZ KN"},
+			{"PY2ABC DE LU3XYZ LU3XYZ KN"},
+			{"LU3XYZ DE PY2ABC R SOLID COPY CARLOS TNX QSO 73 73 GL DX AR LU3XYZ DE PY2ABC SKCQ SOTA CQ SOTA DE ZL2ABC/P ZL2ABC/P K"},
+			{"ZL2ABC DE VK4XYZ VK4XYZ KN"},
+			{"SOLID CPY MARY SOTA CHASER UR RST 589 NAME IS DAVE QTH DENVER CO RIG FT450D ANT VERTICAL WX CLOUDY TEMP 42F QRM QRM TNX SOTA INFO 73 GL DX"},
+			{"FB OM TNX CALL UR RST 599 599 NAME JOHN ACTIVATING G/LD-002 RIG KX3 ANT WIRE WX RAIN WINDY TEMP 3C HW CPY? BK"},
+			{"R R SOLID COPY TNX SOTA QSO 73 73 CUL SK"},
+			{"GM OM TNX FER CALL UR RST 579 NAME IS HANS QTH BERLIN RIG TS590 ANT YAGI WX COLD TEMP 5C PSE QSL DIRECT 73"},
+			{"GA YL UR RST 599 NAME IS SUE ACTIVATING G/SE-001 RIG IC7610 PWR 10W ANT BEAM WX FINE TEMP 12C QSB QSB HW?"},
+			{"GE OM TNX INFO SOLID CPY NAME IS KEN QTH HONOLULU HI RIG IC705 ANT VERTICAL WX WARM TEMP 80F PSE EQSL 73 73"},
+			{"FB SOTA QSO OM UR RST 589 NAME TOM CHASING SOTA QTH MIAMI FL RIG FT991A ANT DIPOLE WX HOT TEMP 88F QRN QRN TNX 73 GL"},
+			{"R R TNX CALL UR RST 599 NAME ANDERS ACTIVATING SM/SV-002 RIG IC7300 PWR 5W ANT VERTICAL WX COLD TEMP 0C PSE SOTA BURO 73 CUL"},
+			{"SOLID CPY JOAO UR RST 579 NAME CARLOS QTH BUENOS AIRES RIG FT891 ANT WIRE WX WARM TEMP 30C QSB HW CPY BK"},
+			{"TNX SOTA QSO OM FB COPY NAME PETER ACTIVATING ZL1/NL-002 RIG K3 PWR 10W ANT BEAM WX FINE TEMP 22C PSE SOTA LOTW 73 73 GL DX"},
+			{"R FB MARY UR RST 599 599 NAME DAVE QTH TORONTO ON RIG FT450 ANT DIPOLE WX RAIN TEMP 48F TNX INFO 73"},
+			{"GM OM TNX FER SOTA QSO SOLID CPY UR RST 589 NAME JOHN ACTIVATING W7W/KG-016 RIG KX3 ANT WIRE WX CLEAR COLD TEMP 35F PSE QSL 73 CUL"},
+			{"FB YL TNX CALL UR RST 599 NAME SUE ACTIVATING G/LD-003 RIG IC7300 PWR 5W ANT VERTICAL WX FINE WINDY TEMP 10C PSE LOTW 73 73"},
+			{"R R SOLID COPY TNX SOTA QSO NAME KEN QTH HONOLULU RIG IC705 ANT BEAM WX WARM TEMP 82F 73 GL DX"},
+			{"TNX INFO OM UR RST 589 NAME TOM CHASING SOTA QTH MIAMI RIG FT991 ANT DIPOLE WX HOT TEMP 90F QRN PSE EQSL 73 CUL"},
+			{"GM OM FB SOTA QSO UR RST 599 NAME ANDERS ACTIVATING SM/SV-003 RIG K3 PWR 10W ANT WIRE WX COLD SNOW TEMP -8C PSE SOTA BURO 73 73"},
+			{"GA OM SOLID CPY UR RST 579 NAME JOAO QTH SAO PAULO RIG FT891 ANT VERTICAL WX WARM TEMP 32C QSB HW CPY?"},
+			{"R TNX CALL UR RST 589 NAME PETER ACTIVATING ZL1/NL-003 RIG IC7610 PWR 5W ANT BEAM WX FINE TEMP 20C PSE SOTA LOTW 73 GL"},
+			{"FB OM TNX SOTA QSO UR RST 599 NAME BILL ACTIVATING W0C/FR-002 RIG FT450D PWR 5W ANT DIPOLE WX CLEAR TEMP 50F 73 73 CUL SK"}
+			};
+
+
+repeat:    
+    send_cwmsg(qso[q][0], 1);
+
+    unsigned long quiz_timer = millis();
+
+    ditcalc(prev_wpm);
+    println();
+
+    keyerstate = 0;
+    keyerinfo = 0;
+    last_ch = 0;
+
+    iambic_keyer(false);
+    while ( !(last_ch == 'X' ) ) {
+      if (last_ch == 'M') {
+        keyerwpm++;
+        goto test_again;
+      }
+
+      else if (last_ch == 'I') {
+        keyerwpm--;
+        goto test_again;
+      }
+
+      else if (last_ch == 'T' || last_ch == 'E') {
+        if( last_ch == 'T' )
+            correct++;
+        
+        if( last_ch == 'E' )
+            wrong++;
+
+        printnum( (double)(millis() - quiz_timer) * .001 );
+        printstr( "s - ");
+        printnum( correct );
+        printstr( " / " );
+        printnum( wrong );
+
+        goto test_again;
+      }
+
+
+      else if (last_ch == 'R') {
+        println("Repeating...");
+        delay(1500);
+        goto repeat;
+      }
+
+      iambic_keyer(false);
+    }
+
+    keyerwpm = prev_wpm;
+    ditcalc();
+    back2run();
+  }
+  else
+  {
+    char *msg = "ALL WORK  AND NO PLAY MAKES  JACK A DULL BOY. ";
+    myrow = 0;
+    mycol = 0;
+    println();
+    // wait until button is released
+
+
+    keyerstate = 0;
+    keyerinfo = 0;
+    last_ch = 0;
+
+    iambic_keyer(false);
+    while ( !(last_ch == 'E' ) ) {
+
+      send_cwmsg(msg, 1);
+
+      iambic_keyer(false);
+    }
+
+    back2run();
+  }
+}
+
+*/
+
+
 // program setup
 void setup() {
   // set GPIO
@@ -1894,7 +2092,6 @@ void setup() {
   digitalWrite( BUZZ_GND, LOW );
   // startup init
   Serial.begin(BAUDRATE);     // init serial/debug port
-
 
   byte val = EEPROM[0];
   if( val != ver )
@@ -1944,6 +2141,30 @@ void setup() {
   
   delay(1500);
 
+
+  if( !digitalRead( pinDit ) )
+  {
+    vband_mode = 1;
+    EEPROM[9] = vband_mode;
+    send_cwchr('E');
+  }
+
+  if( !digitalRead( pinDah ) )
+  {
+    vband_mode = 0;
+    EEPROM[9] = vband_mode;
+    send_cwchr('T');
+  }
+
+  if( vband_mode )
+  {
+    send_cwchr('V');
+  }
+
+  if( vband_mode )
+    pinBuzz = 0;
+
+
   //lcd.setRowOffsets( 0, 20, 30 40 );
 
   ditcalc();
@@ -1951,8 +2172,7 @@ void setup() {
   send_cwchr('O');
   send_cwchr('K');
 
-  if( vband_mode )
-    pinBuzz = 0;
+
 
   Keyboard.begin();
   Keyboard.end();
@@ -1970,34 +2190,40 @@ bool g_cq = false;
 // main loop
 void loop() {
 
-  digitalWrite( BUZZ_GND, LOW );
-
-  // no buttons pressed
-  iambic_keyer();
-
-  if( last_ch == ';' && next2last_ch == ';' )
+  if( vband_mode )
   {
-    println();
-    println( "CW Keyboard");
-    println( "Version");
-    println( version );
-    println();
-
-    menu_trainer_mode();
+    read_paddles();
   }
-
-  if( last_ch == ';' && next2last_ch == '?' )
+  else
   {
+    digitalWrite( BUZZ_GND, LOW );
+
+    // no buttons pressed
+    iambic_keyer();
+
+    if( last_ch == ';' && next2last_ch == ';' )
+    {
+      println();
+      println( "CW Keyboard");
+      println( "Version");
+      println( version );
+      println();
+
+      menu_trainer_mode();
+    }
+
+    if( last_ch == ';' && next2last_ch == '?' )
       callsign_quiz();
-  }
 
+    //if( last_ch == '?' && next2last_ch == ';' )
+    //  qso_quiz();
 
-  if( last_ch == '\n' && next2last_ch == ';' )
-    menu_quiz();
+    if( last_ch == '\n' && next2last_ch == ';' )
+      menu_quiz();
 
-  if( last_ch == '?' && next2last_ch == '?' )
-  {
-    println(" \n\n\n\
+    if( last_ch == '?' && next2last_ch == '?' )
+    {
+      println(" \n\n\n\
 Char  Code   | Char  Code  | Char  Code  | Char  Code  | Char  Code  \n\
 -------------|-------------|-------------|-------------|-------------\n\
 A     .-     | B     -...  | C     -.-.  | D     -..   | E     .     \n\
@@ -2020,6 +2246,7 @@ Z     --..   | \n\
 \n -..- (X) to exit a mode\n\
 \n\
     ");
+    }
   }
 }
 
